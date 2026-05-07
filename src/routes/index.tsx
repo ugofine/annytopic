@@ -34,11 +34,17 @@ const EXAMPLES = ["amazon.com", "airbnb.com", "klarna.com", "trustpilot.com"];
 
 function HomePage() {
   const [query, setQuery] = useState("");
+  const [pastedReviews, setPastedReviews] = useState("");
+  const [showPaste, setShowPaste] = useState(false);
   const analyze = useServerFn(analyzeCompany);
 
   const mutation = useMutation({
-    mutationFn: (q: string) => analyze({ data: { query: q } }),
-    onError: (e: Error) => toast.error(e.message ?? "Something went wrong"),
+    mutationFn: (vars: { q: string; pasted?: string }) =>
+      analyze({ data: { query: vars.q, pastedReviews: vars.pasted } }),
+    onError: (e: Error) => {
+      toast.error(e.message ?? "Something went wrong");
+      if (/blocks automated|Couldn't load/i.test(e.message ?? "")) setShowPaste(true);
+    },
   });
 
   const submit = (e: React.FormEvent) => {
@@ -48,12 +54,12 @@ function HomePage() {
       toast.error("Enter a company domain like amazon.com");
       return;
     }
-    mutation.mutate(q);
+    mutation.mutate({ q, pasted: pastedReviews.trim() || undefined });
   };
 
   const runExample = (q: string) => {
     setQuery(q);
-    mutation.mutate(q);
+    mutation.mutate({ q });
   };
 
   return (
