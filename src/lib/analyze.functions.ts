@@ -205,20 +205,33 @@ async function callLovableAI(reviews: Review[], company: CompanyInfo): Promise<I
   return JSON.parse(args) as Insights;
 }
 
+function parsePastedReviews(text: string): Review[] {
+  // Split on blank lines or numbered separators; treat each block as one review.
+  const blocks = text
+    .split(/\n\s*\n|\n(?=\s*(?:#|\d+[\).])\s)/)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 10);
+  return blocks.map((b) => {
+    const ratingMatch = b.match(/(\d(?:\.\d)?)\s*\/\s*5|\b([1-5])\s*stars?\b/i);
+    const rating = ratingMatch ? Number(ratingMatch[1] ?? ratingMatch[2]) : 0;
+    return { text: b.replace(/^[#\d\).\s-]+/, ""), rating };
+  });
+}
+
 export const analyzeCompany = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => InputSchema.parse(d))
   .handler(async ({ data }): Promise<AnalysisResult> => {
     const domain = extractDomain(data.query);
 
-    // Fetch up to 3 pages of reviews for richer analysis
+    let company: CompanyInfo | null = null;
+    const allReviews: Review[] = [];
+
+    // Try Trustpilot first (often blocked by Cloudflare from server environments)
     const pages = await Promise.all([
       fetchTrustpilotPage(domain, 1).catch(() => null),
       fetchTrustpilotPage(domain, 2).catch(() => null),
       fetchTrustpilotPage(domain, 3).catch(() => null),
     ]);
-
-    let company: CompanyInfo | null = null;
-    const allReviews: Review[] = [];
     for (const html of pages) {
       if (!html) continue;
       const parsed = parseTrustpilot(html);
@@ -227,9 +240,18 @@ export const analyzeCompany = createServerFn({ method: "POST" })
       allReviews.push(...parsed.reviews);
     }
 
+    // Fallback: use pasted reviews when Trustpilot is unreachable
+    if (allReviews.length === 0 && data.pastedReviews && data.pastedReviews.length > 20) {
+      const pasted = parsePastedReviews(data.pastedReviews);
+      if (pasted.length > 0) {
+        company = { name: domain, domain };
+        allReviews.push(...pasted);
+      }
+    }
+
     if (!company || allReviews.length === 0) {
       throw new Error(
-        `Couldn't load reviews for "${domain}". Make sure the domain is listed on Trustpilot (e.g. "amazon.com" or paste a Trustpilot URL).`,
+        `Couldn't load Trustpilot reviews for "${domain}". Trustpilot blocks automated requests, so try pasting reviews directly using the "Paste reviews" option below.`,
       );
     }
 
