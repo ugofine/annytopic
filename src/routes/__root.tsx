@@ -72,14 +72,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Customer insight on trustpilot" },
+      { name: "description", content: "Insight Buddy analyzes public customer reviews from platforms like Trustpilot to provide companies with actionable insights." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Customer insight on trustpilot" },
+      { property: "og:description", content: "Insight Buddy analyzes public customer reviews from platforms like Trustpilot to provide companies with actionable insights." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "Customer insight on trustpilot" },
+      { name: "twitter:description", content: "Insight Buddy analyzes public customer reviews from platforms like Trustpilot to provide companies with actionable insights." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a0f64f0f-479f-4315-bdf5-91a6b20754d5/id-preview-657d35f5--a25016b7-3c5a-42c5-b0a4-a2bc9e046d58.lovable.app-1778187236187.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a0f64f0f-479f-4315-bdf5-91a6b20754d5/id-preview-657d35f5--a25016b7-3c5a-42c5-b0a4-a2bc9e046d58.lovable.app-1778187236187.png" },
     ],
     links: [
       {
