@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const InputSchema = z.object({
   query: z.string().trim().min(2).max(200),
+  pastedReviews: z.string().trim().max(50000).optional(),
 });
 
 export type Review = {
