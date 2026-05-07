@@ -135,6 +135,29 @@ function HomePage() {
                 )}
               </Button>
             </Card>
+            <div className="mt-3 text-center">
+              <button
+                type="button"
+                onClick={() => setShowPaste((v) => !v)}
+                className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+              >
+                {showPaste ? "Hide paste-reviews fallback" : "Trustpilot blocking you? Paste reviews instead"}
+              </button>
+            </div>
+            {showPaste && (
+              <Card className="mt-3 p-3 shadow-card">
+                <textarea
+                  value={pastedReviews}
+                  onChange={(e) => setPastedReviews(e.target.value)}
+                  placeholder="Paste customer reviews here, one per paragraph (separate with blank lines). Include star rating like '5/5' if available."
+                  className="min-h-[140px] w-full resize-y rounded-md border border-border bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  disabled={mutation.isPending}
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Trustpilot blocks automated requests from servers. Pasting reviews lets the AI still analyze them.
+                </p>
+              </Card>
+            )}
           </form>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
