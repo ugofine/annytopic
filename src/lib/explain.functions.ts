@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { generateText, Output } from "ai";
+import { generateObject } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
 const InputSchema = z.object({
@@ -45,9 +45,10 @@ export const explainTopic = createServerFn({ method: "POST" })
     });
 
     try {
-      const { output } = await generateText({
+      const { object } = await generateObject({
         model: gateway("google/gemini-3-flash-preview"),
-        output: Output.object({ schema: OutputSchema }),
+        schema: OutputSchema,
+        
         prompt: `Explain the topic "${data.topic}" at three levels of depth.
 
 For each level (beginner, intermediate, expert), provide:
@@ -61,9 +62,9 @@ Expert = a domain practitioner. Use precise technical language and edge cases.
 
 Also include up to 6 keyTerms (term + short definition) relevant to the topic.
 
-Respond ONLY with the structured object. Topic: "${data.topic}"`,
+Set the "topic" field to: "${data.topic}". Respond ONLY with the structured object.`,
       });
-      return output;
+      return object;
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error";
       if (/429/.test(msg)) throw new Error("Rate limit reached. Please try again in a moment.");
