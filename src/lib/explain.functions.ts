@@ -72,9 +72,13 @@ Expert = a domain practitioner. Use precise technical language and edge cases.
 
 Also include up to 6 keyTerms (term + short definition) relevant to the topic.
 
-Set the "topic" field to: "${data.topic}". Respond ONLY with the structured object.`,
+Set the "topic" field to: "${data.topic}".
+
+Respond with ONLY a single valid JSON object (no markdown fences, no prose) matching this exact shape:
+{"topic":string,"beginner":{"summary":string,"analogy":string,"example":string},"intermediate":{"summary":string,"analogy":string,"example":string},"expert":{"summary":string,"analogy":string,"example":string},"keyTerms":[{"term":string,"definition":string}]}`,
       });
-      return object;
+      const parsed = extractJson(text);
+      return OutputSchema.parse(parsed);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error";
       if (/429/.test(msg)) throw new Error("Rate limit reached. Please try again in a moment.");
