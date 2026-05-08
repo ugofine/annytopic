@@ -48,7 +48,7 @@ export const explainTopic = createServerFn({ method: "POST" })
       const { object } = await generateObject({
         model: gateway("google/gemini-3-flash-preview"),
         schema: OutputSchema,
-        mode: "json",
+        
         prompt: `Explain the topic "${data.topic}" at three levels of depth.
 
 For each level (beginner, intermediate, expert), provide:
