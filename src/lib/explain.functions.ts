@@ -1,6 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { generateObject } from "ai";
+import { generateText } from "ai";
+
+function extractJson(raw: string): unknown {
+  let s = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const start = s.search(/[\[{]/);
+  const end = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
+  if (start === -1 || end === -1) throw new Error("No JSON found in response");
+  s = s.slice(start, end + 1);
+  try { return JSON.parse(s); } catch {
+    s = s.replace(/,\s*([}\]])/g, "$1").replace(/[\x00-\x1F\x7F]/g, "");
+    return JSON.parse(s);
+  }
+}
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
 const InputSchema = z.object({
@@ -45,10 +57,8 @@ export const explainTopic = createServerFn({ method: "POST" })
     });
 
     try {
-      const { object } = await generateObject({
+      const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
-        schema: OutputSchema,
-        
         prompt: `Explain the topic "${data.topic}" at three levels of depth.
 
 For each level (beginner, intermediate, expert), provide:
@@ -62,9 +72,13 @@ Expert = a domain practitioner. Use precise technical language and edge cases.
 
 Also include up to 6 keyTerms (term + short definition) relevant to the topic.
 
-Set the "topic" field to: "${data.topic}". Respond ONLY with the structured object.`,
+Set the "topic" field to: "${data.topic}".
+
+Respond with ONLY a single valid JSON object (no markdown fences, no prose) matching this exact shape:
+{"topic":string,"beginner":{"summary":string,"analogy":string,"example":string},"intermediate":{"summary":string,"analogy":string,"example":string},"expert":{"summary":string,"analogy":string,"example":string},"keyTerms":[{"term":string,"definition":string}]}`,
       });
-      return object;
+      const parsed = extractJson(text);
+      return OutputSchema.parse(parsed);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "Unknown error";
       if (/429/.test(msg)) throw new Error("Rate limit reached. Please try again in a moment.");
