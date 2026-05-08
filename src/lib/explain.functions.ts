@@ -1,6 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { generateObject } from "ai";
+import { generateText } from "ai";
+
+function extractJson(raw: string): unknown {
+  let s = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const start = s.search(/[\[{]/);
+  const end = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
+  if (start === -1 || end === -1) throw new Error("No JSON found in response");
+  s = s.slice(start, end + 1);
+  try { return JSON.parse(s); } catch {
+    s = s.replace(/,\s*([}\]])/g, "$1").replace(/[\x00-\x1F\x7F]/g, "");
+    return JSON.parse(s);
+  }
+}
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
 const InputSchema = z.object({
@@ -45,10 +57,8 @@ export const explainTopic = createServerFn({ method: "POST" })
     });
 
     try {
-      const { object } = await generateObject({
+      const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
-        schema: OutputSchema,
-        
         prompt: `Explain the topic "${data.topic}" at three levels of depth.
 
 For each level (beginner, intermediate, expert), provide:
